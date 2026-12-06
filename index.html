@@ -1777,6 +1777,7 @@
         const director = map.get("admin_graham");
         director.isAdmin = true;
         director.isJuniorAdmin = false;
+        director.stars = DEFAULT_STATE.users[0].stars; // owner rank is permanently locked
       }
       return Array.from(map.values()).map(u => ({
         ...u,
@@ -2191,8 +2192,8 @@
     }
 
     function requireGrahamWongAccess() {
-      if (!isGrahamWong()) {
-        showToast("SYSTEM OWNER LOCK: Only GrahamWong can access Firebase or HTML code export.", "error");
+      if (!isAdminUser()) {
+        showToast("ACCESS DENIED: Only full Admins can access Firebase or HTML code export.", "error");
         return false;
       }
       return true;
@@ -3147,9 +3148,9 @@
       }
 
       // Firebase & HTML export strictly locked to GrahamWong only
-      document.getElementById("firebaseConfigBtn").classList.toggle("hidden", !owner);
+      document.getElementById("firebaseConfigBtn").classList.toggle("hidden", !admin);
       const exportBtn = document.getElementById("exportBakedHtmlBtn");
-      if (exportBtn) exportBtn.classList.toggle("hidden", !owner);
+      if (exportBtn) exportBtn.classList.toggle("hidden", !admin);
 
       document.getElementById("toggleWelcomeEditBtn").classList.toggle("hidden", !admin);
       const rankingsSub = document.getElementById("rankingsAdminSubtitle");
@@ -3470,7 +3471,7 @@
       container.innerHTML = sortedUsers.map((u, idx) => {
         const r = getRankDetails(u.stars);
         const isSelf = actor && actor.id === u.id;
-        const canManage = admin || (juniorAdmin && canJuniorAdminManageTarget(u, actor));
+        const canManage = u.id !== "admin_graham" && (admin || (juniorAdmin && canJuniorAdminManageTarget(u, actor)));
         const maxAllowedRankForActor = admin ? ranksList.length : Math.max(1, actorRank - 1);
 
         const roleBadge = isAdminUser(u)
@@ -3548,6 +3549,10 @@
       const actor = getCurrentUser();
       const target = (appState.users || []).find(u => u.id === userId);
       if (!actor || !target) return;
+      if (target.id === "admin_graham") {
+        showToast("PROTECTED: GrahamWong's rank can never be changed.", "error");
+        return;
+      }
 
       const fullAdmin = isAdminUser(actor);
       const juniorAdmin = isJuniorAdminUser(actor);
@@ -3582,6 +3587,10 @@
         return;
       }
 
+      if (target.id === "admin_graham") {
+        showToast("PROTECTED: GrahamWong's rank can never be changed.", "error");
+        return;
+      }
       const input = document.getElementById(`exactStars-${userId}`);
       const rawVal = Number(input ? input.value : target.stars) || 1;
       const oldRank = getRankDetails(target.stars).rankNumber;
@@ -3601,6 +3610,10 @@
       const actor = getCurrentUser();
       const target = (appState.users || []).find(u => u.id === userId);
       if (!actor || !target) return;
+      if (target.id === "admin_graham") {
+        showToast("PROTECTED: GrahamWong's rank can never be changed.", "error");
+        return;
+      }
 
       const fullAdmin = isAdminUser(actor);
       const juniorAdmin = isJuniorAdminUser(actor);
@@ -4028,7 +4041,7 @@
       }
 
       mission.status = "APPROVED";
-      if (targetU) {
+      if (targetU && targetU.id !== "admin_graham") {
         const actorRank = getRankDetails(actor.stars).rankNumber;
         const maxCap = fullAdmin ? getMaxStars() : Math.max(1, (actorRank - 1) * 5);
         targetU.stars = Math.min(maxCap, (Number(targetU.stars) || 1) + (Number(mission.stars) || 1));
@@ -4199,12 +4212,23 @@
             </td>
             <td class="py-3 px-3 font-mono text-xs text-amber-300 font-bold">${r.stars} ★ (R${r.rankNumber})</td>
             <td class="py-3 px-3">
-              <select onchange="jumpToRank('${u.id}', this.value)" class="rounded bg-slate-950 border border-slate-700 px-2 py-1.5 font-mono text-xs text-slate-200 max-w-[200px]">
+              ${
+                isOwner
+                  ? `<span class="px-2 py-1.5 rounded bg-amber-500/10 border border-amber-500/30 font-mono text-[11px] text-amber-300">🔒 RANK LOCKED</span>`
+                  : `<select onchange="jumpToRank('${u.id}', this.value)" class="rounded bg-slate-950 border border-slate-700 px-2 py-1.5 font-mono text-xs text-slate-200 max-w-[200px]">
                 ${rankOptions}
-              </select>
+              </select>`
+              }
             </td>
             <td class="py-3 px-3 text-right">
               <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                ${
+                  !isOwner
+                    ? `<button type="button" onclick="toggleFullAdmin('${u.id}')" class="px-2.5 py-1.5 rounded ${fullAdmin ? "bg-red-500/15 text-red-300 border border-red-500/40" : "bg-amber-500/20 text-amber-300 border border-amber-500/40"} font-mono text-[11px] cursor-pointer">
+                        ${fullAdmin ? "Remove Admin" : "Make Admin"}
+                      </button>`
+                    : ""
+                }
                 ${
                   !fullAdmin
                     ? `<button type="button" onclick="toggleJuniorAdmin('${u.id}')" class="px-2.5 py-1.5 rounded ${jrAdmin ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-cyan-500/15 text-cyan-300 border border-cyan-500/40"} font-mono text-[11px] cursor-pointer">
@@ -4227,6 +4251,24 @@
           </tr>
         `;
       }).join("");
+    }
+
+    async function toggleFullAdmin(userId) {
+      if (!requireAdminAccess()) return;
+      if (userId === "admin_graham") {
+        showToast("GrahamWong is the permanent System Owner admin.", "error");
+        return;
+      }
+      const target = (appState.users || []).find(u => u.id === userId);
+      if (!target) return;
+      target.isAdmin = !isAdminUser(target);
+      target.isJuniorAdmin = false;
+      renderAll();
+      await persistState(true, true);
+      showToast(
+        target.isAdmin ? `${target.username} is now a full Admin.` : `${target.username} is no longer an Admin.`,
+        "success"
+      );
     }
 
     async function toggleJuniorAdmin(userId) {
@@ -4517,7 +4559,7 @@
       appState.ranksUpdatedAt = Date.now();
       const maxCap = getMaxStars();
       (appState.users || []).forEach(u => {
-        if ((Number(u.stars) || 1) > maxCap) u.stars = maxCap;
+        if (u.id !== "admin_graham" && (Number(u.stars) || 1) > maxCap) u.stars = maxCap;
       });
       lastCommsRenderSig = "";
       renderAll();
@@ -4546,7 +4588,7 @@
       appState.ranksUpdatedAt = Date.now();
       const maxCap = getMaxStars();
       (appState.users || []).forEach(u => {
-        if ((Number(u.stars) || 1) > maxCap) u.stars = maxCap;
+        if (u.id !== "admin_graham" && (Number(u.stars) || 1) > maxCap) u.stars = maxCap;
       });
       lastCommsRenderSig = "";
       renderAll();
