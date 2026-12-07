@@ -3588,6 +3588,23 @@
                       </select>
                     </div>
                   </div>`
+                : juniorAdmin && !isSelf && u.id !== "admin_graham"
+                ? `<div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-[11px] text-slate-400">⚖ Junior Admins can request a demotion (Admins approve):</span>
+                    <button type="button" onclick="adjustStars('${u.id}', -1)" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 font-mono text-xs text-red-300 cursor-pointer">Request −1 ★</button>
+                    ${
+                      r.rankNumber > 1
+                        ? `<select onchange="if (this.value) { jumpToRank('${u.id}', this.value); } this.selectedIndex = 0;" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 font-mono text-xs text-slate-200 focus:outline-none max-w-[220px]">
+                             <option value="">Request demotion to…</option>
+                             ${ranksList
+                               .map((rk, rIdx) => ({ n: rIdx + 1, rk }))
+                               .filter(x => x.n < r.rankNumber)
+                               .map(x => `<option value="${x.n}">R${x.n}: ${escapeHtml(x.rk.title)}</option>`)
+                               .join("")}
+                           </select>`
+                        : ""
+                    }
+                  </div>`
                 : ""
             }
           </div>
@@ -3624,7 +3641,7 @@
       appState.demotionRequests = appState.demotionRequests.slice(-100);
       renderAll();
       await persistState(true, true);
-      showToast(`Junior Admins can't demote directly — request for ${target.username} sent to the Admins for approval.`, "info");
+      showToast(`⚖ Demotion requested for ${target.username} — sent to every Admin's Assignments tab for approval.`, "success");
     }
 
     async function resolveDemotionRequest(reqId, approve) {
@@ -3702,6 +3719,28 @@
         : `<div class="font-mono text-xs text-slate-500 py-3 text-center">${admin ? "No demotion requests." : "You haven't requested any demotions. Lowering a rank here sends a request to the Admins."}</div>`;
     }
 
+    // Returns true when the action was fully handled (request sent or refused) and the caller must stop.
+    async function handleJuniorRankChange(actor, target, proposedStars) {
+      if (isAdminUser(actor)) return false;
+      if (!isJuniorAdminUser(actor)) {
+        showToast("ACCESS DENIED: Cannot modify this operative's rank.", "error");
+        return true;
+      }
+      if (target.id === actor.id) {
+        showToast("You can't change your own rank.", "error");
+        return true;
+      }
+      if (proposedStars < (Number(target.stars) || 1)) {
+        await requestDemotion(actor, target, proposedStars);
+        return true;
+      }
+      if (!canJuniorAdminManageTarget(target, actor)) {
+        showToast("ACCESS DENIED: Junior Admins can only raise operatives ranked below them.", "error");
+        return true;
+      }
+      return false;
+    }
+
     async function adjustStars(userId, delta) {
       const actor = getCurrentUser();
       const target = (appState.users || []).find(u => u.id === userId);
@@ -3712,11 +3751,7 @@
       }
 
       const fullAdmin = isAdminUser(actor);
-      const juniorAdmin = isJuniorAdminUser(actor);
-      if (!fullAdmin && !(juniorAdmin && canJuniorAdminManageTarget(target, actor))) {
-        showToast("ACCESS DENIED: Cannot modify this operative's rank.", "error");
-        return;
-      }
+      if (await handleJuniorRankChange(actor, target, Math.max(1, (Number(target.stars) || 1) + Number(delta)))) return;
 
       const oldRank = getRankDetails(target.stars).rankNumber;
       const actorRank = getRankDetails(actor.stars).rankNumber;
@@ -3741,19 +3776,14 @@
       const target = (appState.users || []).find(u => u.id === userId);
       if (!actor || !target) return;
 
-      const fullAdmin = isAdminUser(actor);
-      const juniorAdmin = isJuniorAdminUser(actor);
-      if (!fullAdmin && !(juniorAdmin && canJuniorAdminManageTarget(target, actor))) {
-        showToast("ACCESS DENIED: Cannot modify this operative's rank.", "error");
-        return;
-      }
-
       if (target.id === "admin_graham") {
         showToast("PROTECTED: GrahamWong's rank can never be changed.", "error");
         return;
       }
+      const fullAdmin = isAdminUser(actor);
       const input = document.getElementById(`exactStars-${userId}`);
       const rawVal = Number(input ? input.value : target.stars) || 1;
+      if (await handleJuniorRankChange(actor, target, Math.max(1, rawVal))) return;
       const oldRank = getRankDetails(target.stars).rankNumber;
       const actorRank = getRankDetails(actor.stars).rankNumber;
       const maxCap = fullAdmin ? getMaxStars() : Math.max(1, (actorRank - 1) * 5);
@@ -3782,10 +3812,9 @@
       }
 
       const fullAdmin = isAdminUser(actor);
-      const juniorAdmin = isJuniorAdminUser(actor);
-      if (!fullAdmin && !(juniorAdmin && canJuniorAdminManageTarget(target, actor))) {
-        showToast("ACCESS DENIED: Cannot modify this operative's rank.", "error");
-        return;
+      {
+        const wanted = Math.max(1, Math.min(getRankList().length, Number(targetRankNumber) || 1));
+        if (await handleJuniorRankChange(actor, target, (wanted - 1) * 5 + 1)) return;
       }
 
       const actorRank = getRankDetails(actor.stars).rankNumber;
