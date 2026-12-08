@@ -624,6 +624,12 @@
         </p>
       </div>
 
+      <div id="siteClosedNotice" class="hidden mb-5 rounded-xl bg-red-950/70 border border-red-400/50 px-5 py-5 text-center">
+        <div class="font-display text-xl font-bold uppercase tracking-widest text-red-200">Website Temporarily Closed</div>
+        <p id="siteClosedNoticeMessage" class="font-mono text-sm text-slate-200 mt-3 whitespace-pre-wrap"></p>
+        <button type="button" id="siteClosedReturnBtn" onclick="returnFromClosedNotice()" class="hidden mt-5 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-500 text-slate-100 font-mono text-xs uppercase tracking-wider cursor-pointer">Return to Sign In</button>
+      </div>
+
       <!-- 4-ATTEMPT 1-MINUTE LOCKOUT BANNER -->
       <div id="loginLockoutBox" class="hidden mb-4 rounded-xl bg-red-950/90 border border-red-500/60 px-4 py-3 text-center">
         <div class="font-mono text-xs font-bold uppercase tracking-wider text-red-300">
@@ -829,6 +835,9 @@
         <button type="button" id="tabBtn-emergency" onclick="switchTab('emergency')" class="hidden tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg font-mono text-xs uppercase tracking-wider transition cursor-pointer text-red-400 hover:text-red-300 hover:bg-red-950/40 border border-transparent whitespace-nowrap">
           <span class="tab-label"><span class="tab-num tab-num-red">🚨</span><span class="tab-name">Emergency</span></span>
           <span id="tabDot-emergency" class="hidden tab-notif-dot bg-red-500 shadow-[0_0_10px_#ef4444]" title="Active Emergency"></span>
+        </button>
+        <button type="button" id="tabBtn-sitecontrol" onclick="switchTab('sitecontrol')" class="hidden tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg font-mono text-xs uppercase tracking-wider transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent whitespace-nowrap">
+          <span class="tab-label"><span class="tab-num">10</span><span class="tab-name">Site Control</span></span>
         </button>
       </nav>
     </header>
@@ -1337,6 +1346,31 @@
           <div id="emergencyRequestsList" class="space-y-3"><p class="font-mono text-xs text-slate-400">No pending requests.</p></div>
         </div>
       </section>
+
+      <!-- TAB 10: SITE CONTROL (FULL ADMIN ONLY) -->
+      <section id="view-sitecontrol" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-amber-500/30">
+          <span class="font-mono text-xs uppercase tracking-widest text-amber-300">DIRECTOR ADMIN ONLY</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">Website Access Control</h2>
+          <p class="font-mono text-xs text-slate-400 mt-2">Temporarily close the sign-in portal and display your announcement to anyone attempting to log in. Existing signed-in sessions are not forcibly disconnected.</p>
+        </div>
+        <div class="glass-panel rounded-2xl p-6 border border-cyan-500/25 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-xl font-bold text-white">Closure Message</h3>
+              <p class="font-mono text-xs text-slate-400 mt-1">This is the only message shown on the login screen while the website is closed.</p>
+            </div>
+            <span id="siteClosureStatus" class="px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 font-mono text-xs text-emerald-300">● WEBSITE OPEN</span>
+          </div>
+          <textarea id="siteClosureMessageInput" rows="4" maxlength="1200" placeholder="Enter the message visitors will see while the website is closed..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-sm font-mono text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"></textarea>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="closeWebsiteForMaintenance()" class="px-5 py-3 rounded-xl bg-red-600 hover:bg-red-500 border border-red-300/40 text-white font-display font-bold uppercase tracking-wider transition cursor-pointer">🔒 Close Website</button>
+            <button type="button" onclick="reopenWebsite()" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold uppercase tracking-wider transition cursor-pointer">✓ Reopen Website</button>
+            <button type="button" onclick="saveSiteClosureMessage()" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-mono text-xs uppercase tracking-wider transition cursor-pointer">Save Message</button>
+          </div>
+          <p class="font-mono text-[11px] text-slate-500">The closure setting is synchronized through the connected Firestore state. For all visitors and devices to receive it, the site must be connected to the same Firebase project.</p>
+        </div>
+      </section>
     </main>
 
     <!-- ========================================================= -->
@@ -1687,6 +1721,7 @@
         "issuedByRank": 25,
         "issuedAt": 0
       },
+      "siteClosure": { "closed": false, "message": "The website is temporarily unavailable. Please try again later." },
       "ranks": JSON.parse(JSON.stringify(RZIA_RANKS)),
       "ranksUpdatedAt": 0
     };
@@ -2103,6 +2138,11 @@
         issuedByRank: rawEmergency && rawEmergency.issuedByRank ? Number(rawEmergency.issuedByRank) : 25,
         issuedAt: rawEmergency && rawEmergency.issuedAt ? Number(rawEmergency.issuedAt) : 0
       };
+      const rawSiteClosure = raw.siteClosure || (vaultFallback && vaultFallback.siteClosure) || base.siteClosure;
+      const normalizedSiteClosure = {
+        closed: Boolean(rawSiteClosure && rawSiteClosure.closed),
+        message: String(rawSiteClosure && rawSiteClosure.message || base.siteClosure.message).slice(0, 1200)
+      };
 
       const ranksVault = readRanksBackupVault();
       const rawRanksUpdatedAt = Number(raw.ranksUpdatedAt) || 0;
@@ -2150,6 +2190,7 @@
         commsClearedAt: clearedAt,
         emergency: normalizedEmergency,
         emergencyRequests: (Array.isArray(raw.emergencyRequests) ? raw.emergencyRequests : []).filter(x => x && x.id && x.status === "PENDING").slice(-100),
+        siteClosure: normalizedSiteClosure,
         ranks: sanitizeRanksArray(chosenRanks),
         ranksUpdatedAt: Math.max(rawRanksUpdatedAt, fallbackRanksUpdatedAt)
       };
@@ -2238,6 +2279,19 @@
     }
 
     let appState = loadLocalState();
+    let siteClosureSyncReady = false;
+    let resolveSiteClosureSyncReady;
+    const siteClosureSyncReadyPromise = new Promise(resolve => { resolveSiteClosureSyncReady = resolve; });
+    function markSiteClosureSyncReady() {
+      if (siteClosureSyncReady) return;
+      siteClosureSyncReady = true;
+      resolveSiteClosureSyncReady();
+      updateLoginClosureUI();
+    }
+    async function waitForSiteClosureSync() {
+      if (siteClosureSyncReady) return;
+      await Promise.race([siteClosureSyncReadyPromise, new Promise(resolve => setTimeout(resolve, 2500))]);
+    }
     let currentUserId = null; // Always requires fresh login on page refresh
     let activeTab = "welcome";
     let activeCommsTarget = "GLOBAL";
@@ -3008,19 +3062,51 @@
       renderLogos();
     }
 
-    function showLoginScreen() {
+    function updateLoginClosureUI(showNotice = false) {
+      const form = document.getElementById("loginForm");
+      const notice = document.getElementById("siteClosedNotice");
+      const message = document.getElementById("siteClosedNoticeMessage");
+      const returnBtn = document.getElementById("siteClosedReturnBtn");
+      if (form) form.classList.toggle("hidden", Boolean(showNotice));
+      if (notice) notice.classList.toggle("hidden", !showNotice);
+      if (returnBtn) returnBtn.classList.toggle("hidden", !showNotice);
+      if (message) message.textContent = String(appState.siteClosure && appState.siteClosure.message || "The website is temporarily unavailable.");
+    }
+
+    function returnFromClosedNotice() {
+      currentUserId = null;
+      updateLoginClosureUI(false);
+      const username = document.getElementById("loginUsername");
+      if (username) username.value = "";
+      const password = document.getElementById("loginPassword");
+      if (password) password.value = "";
+      showToast("Signed out.", "info");
+    }
+
+    async function showLoginScreen() {
       document.getElementById("landingScreen").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
       document.getElementById("loginLoadingScreen").classList.add("hidden");
       document.getElementById("portalShell").classList.add("hidden");
       const err = document.getElementById("loginError");
       if (err) err.classList.add("hidden");
+      updateLoginClosureUI();
+      if (!siteClosureSyncReady) {
+        const form = document.getElementById("loginForm");
+        if (form) form.classList.add("hidden");
+        const notice = document.getElementById("siteClosedNotice");
+        const message = document.getElementById("siteClosedNoticeMessage");
+        if (notice) notice.classList.remove("hidden");
+        if (message) message.textContent = "Checking website access status...";
+        await waitForSiteClosureSync();
+        updateLoginClosureUI();
+      }
       updateLockoutUI();
-      renderLogos();
       setTimeout(() => {
         const userInput = document.getElementById("loginUsername");
         if (userInput && !userInput.disabled) userInput.focus();
       }, 50);
+      renderLogos();
     }
 
     let loginFxBusy = false;
@@ -3130,6 +3216,15 @@
           setTimeout(() => {
             isLoggingInSequence = false;
             currentUserId = matchedUser.id;
+            if (appState.siteClosure && appState.siteClosure.closed && !isAdminUser(matchedUser)) {
+              document.getElementById("landingScreen").classList.add("hidden");
+              document.getElementById("loginLoadingScreen").classList.add("hidden");
+              document.getElementById("portalShell").classList.add("hidden");
+              document.getElementById("loginScreen").classList.remove("hidden");
+              updateLoginClosureUI(true);
+              showToast("Credentials verified. Website access is temporarily paused.", "info");
+              return;
+            }
             showPortalShell();
             showToast(`Clearance verified. Welcome, ${matchedUser.username}.`, "success");
           }, 260);
@@ -3885,15 +3980,58 @@
       if (!user) return;
       const admin = isAdminUser(user);
       const junior = isJuniorAdminUser(user);
-      const vis = { cmd: admin || junior, activity: admin || junior, pov: admin, roster: admin, ranks: admin, emergency: true };
+      const vis = { cmd: admin || junior, activity: admin || junior, pov: admin, roster: admin, ranks: admin, emergency: true, sitecontrol: admin };
       Object.keys(vis).forEach(t => {
         const b = document.getElementById(`tabBtn-${t}`);
         if (b) b.classList.toggle("hidden", !vis[t]);
       });
     }
 
+    function renderSiteControlPanel() {
+      const input = document.getElementById("siteClosureMessageInput");
+      const status = document.getElementById("siteClosureStatus");
+      if (input && document.activeElement !== input) input.value = String(appState.siteClosure && appState.siteClosure.message || "");
+      if (status) {
+        const closed = Boolean(appState.siteClosure && appState.siteClosure.closed);
+        status.textContent = closed ? "● WEBSITE CLOSED" : "● WEBSITE OPEN";
+        status.className = closed
+          ? "px-3 py-1 rounded-lg bg-red-500/10 border border-red-500/30 font-mono text-xs text-red-300"
+          : "px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 font-mono text-xs text-emerald-300";
+      }
+    }
+
+    async function saveSiteClosureMessage() {
+      if (!requireAdminAccess()) return;
+      const input = document.getElementById("siteClosureMessageInput");
+      const message = String(input ? input.value : "").trim();
+      if (!message) { showToast("Enter a message for visitors before saving.", "error"); return; }
+      appState.siteClosure = { ...(appState.siteClosure || {}), message: message.slice(0, 1200) };
+      await persistState(true, true);
+      renderSiteControlPanel();
+      showToast("Website closure message saved.", "success");
+    }
+
+    async function closeWebsiteForMaintenance() {
+      if (!requireAdminAccess()) return;
+      const input = document.getElementById("siteClosureMessageInput");
+      const message = String(input ? input.value : "").trim();
+      if (!message) { showToast("Enter the message visitors should see before closing the website.", "error"); return; }
+      appState.siteClosure = { closed: true, message: message.slice(0, 1200) };
+      await persistState(true, true);
+      renderSiteControlPanel();
+      showToast("Website closed for new sign-ins. Existing sessions remain active.", "success");
+    }
+
+    async function reopenWebsite() {
+      if (!requireAdminAccess()) return;
+      appState.siteClosure = { ...(appState.siteClosure || {}), closed: false };
+      await persistState(true, true);
+      renderSiteControlPanel();
+      showToast("Website reopened. Sign-in is available again.", "success");
+    }
+
     function switchTab(tabName) {
-      const fullAdminOnlyTabs = ["pov", "roster", "ranks"];
+      const fullAdminOnlyTabs = ["pov", "roster", "ranks", "sitecontrol"];
       if (fullAdminOnlyTabs.includes(tabName) && !isAdminUser()) {
         showToast("ACCESS DENIED: Director Admin clearance required.", "error");
         return;
@@ -3904,13 +4042,13 @@
       }
 
       {
-        const order = ["welcome", "rankings", "assignments", "council", "cmd", "pov", "roster", "activity", "ranks", "emergency"];
+        const order = ["welcome", "rankings", "assignments", "council", "cmd", "pov", "roster", "activity", "ranks", "emergency", "sitecontrol"];
         document.body.dataset.tabDir = order.indexOf(tabName) >= order.indexOf(activeTab) ? "r" : "l";
       }
       activeTab = tabName;
       markTabAsSeen(tabName);
 
-      const allTabs = ["welcome", "rankings", "assignments", "council", "cmd", "pov", "roster", "activity", "ranks", "emergency"];
+      const allTabs = ["welcome", "rankings", "assignments", "council", "cmd", "pov", "roster", "activity", "ranks", "emergency", "sitecontrol"];
       allTabs.forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tabBtn-${t}`);
@@ -3933,6 +4071,7 @@
       updateTabNotificationDots();
       applyTabVisibility();
       if (tabName === "activity") renderActivityMonitor();
+      if (tabName === "sitecontrol") renderSiteControlPanel();
     }
 
     function renderAll() {
@@ -6079,10 +6218,12 @@
             } else {
               await pushStateToFirestore();
             }
+            markSiteClosureSyncReady();
             if (badge) badge.textContent = "CLOUD FIRESTORE ✓";
             if (loginStatus) loginStatus.textContent = "● CLOUD FIRESTORE LIVE";
           },
           (err) => {
+            markSiteClosureSyncReady();
             console.error("Firestore snapshot listener error:", err);
             if (badge) badge.textContent = "CLOUD SYNC ERR";
             if (loginStatus) loginStatus.textContent = "● CLOUD SYNC ERROR";
@@ -6093,6 +6234,7 @@
           showToast("Connected to Firebase Cloud Firestore!", "success");
         }
       } catch (err) {
+        markSiteClosureSyncReady();
         console.error("Firebase init failed:", err);
         if (badge) badge.textContent = "LIVE SYNC";
         if (loginStatus) loginStatus.textContent = "● LOCAL VAULT SYNC";
@@ -6108,6 +6250,8 @@
       if (loginForm) {
         loginForm.addEventListener("submit", async (e) => {
           e.preventDefault();
+          await waitForSiteClosureSync();
+          updateLoginClosureUI(false);
           const lockState = getLockoutState();
           if (lockState.lockedUntil > Date.now()) {
             updateLockoutUI();
@@ -6410,6 +6554,8 @@
       } catch (e) {}
       if (activeFbCfg && activeFbCfg.apiKey && activeFbCfg.projectId) {
         initFirebaseSync(activeFbCfg, false);
+      } else {
+        markSiteClosureSyncReady();
       }
 
       // Always boot to Landing Screen on fresh load / refresh
