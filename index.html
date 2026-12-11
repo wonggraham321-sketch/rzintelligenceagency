@@ -521,6 +521,87 @@
       #emergencyScreenOverlay, body.emergency-active, .emergency-flash-banner { animation: none !important; }
     }
 
+
+    /* Assignment Command: tick-box target list */
+    .mt-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+      background: rgba(8, 36, 50, .5); border: 1px solid rgba(190, 240, 252, .14); transition: background-color .2s ease, border-color .2s ease; }
+    .mt-row:hover { border-color: rgba(134, 235, 184, .55); }
+    .mt-row:has(input:checked) { background: linear-gradient(135deg, rgba(76,198,236,.24), rgba(134,235,184,.2)); border-color: rgba(176, 236, 251, .7); }
+    .mt-row input { width: 18px; height: 18px; flex: none; cursor: pointer; accent-color: #55dc9c; }
+    .mt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 14px; }
+    .mt-role { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; padding: 2px 7px; border-radius: 9999px; border: 1px solid; white-space: nowrap; }
+    .mt-admin { color: #fecaca; border-color: rgba(252, 165, 165, .5); }
+    .mt-junior { color: #fde68a; border-color: rgba(251, 191, 36, .5); }
+    .mt-op { color: #b2f5d1; border-color: rgba(134, 235, 184, .45); }
+    .mt-rank { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #8cb8c3; }
+
+    /* ===================== EMERGENCY ALERT: thick top bar + flashing frame (never blocks the site) ===================== */
+    :root { --em-bar: 60px; }
+    @media (max-width: 640px) { :root { --em-bar: 92px; } }
+    #emergencyScreenOverlay { display: none !important; }
+
+    #globalEmergencyBanner.emergency-flash-banner {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--em-bar); z-index: 9000; overflow: hidden;
+      display: none; align-items: center; padding: 0 !important; animation: emBarIn .55s cubic-bezier(.2,.9,.3,1) backwards !important;
+      background: repeating-linear-gradient(-45deg, #b00000 0 16px, #760000 16px 32px) !important;
+      border: 0 !important; border-bottom: 5px solid #ff6a6a !important;
+      box-shadow: 0 8px 28px rgba(255, 30, 30, .55) !important;
+    }
+    #globalEmergencyBanner.emergency-flash-banner:not(.hidden) { display: flex; }
+    #globalEmergencyBanner::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: #ff2a2a; opacity: 0;
+      animation: emBarFlash .9s ease-in-out infinite alternate; }
+    @keyframes emBarIn { from { transform: translateY(-100%); } to { transform: none; } }
+    @keyframes emBarFlash { from { opacity: 0; } to { opacity: .6; } }
+
+    .em-inner { position: relative; z-index: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 16px;
+      display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .em-siren { font-size: 26px; line-height: 1; flex: none; }
+    .em-siren-a { animation: emSirenA .9s ease-in-out infinite alternate; }
+    .em-siren-b { animation: emSirenB .9s ease-in-out infinite alternate; }
+    @keyframes emSirenA { from { opacity: 1; } to { opacity: .15; } }
+    @keyframes emSirenB { from { opacity: .15; } to { opacity: 1; } }
+    .em-badge { flex: none; padding: 5px 14px; border-radius: 6px; border: 2px solid #fff; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 22px;
+      letter-spacing: .2em; line-height: 1.1; animation: emBadge .9s steps(1, end) infinite; }
+    @keyframes emBadge { 0%, 49.9% { background: #fff; color: #b00000; } 50%, 100% { background: #b00000; color: #fff; } }
+    .em-text { min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+    .em-reason { margin: 0; color: #fff; font-weight: 800; font-size: 17px; line-height: 1.15; text-transform: uppercase; letter-spacing: .03em;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(62vw, 760px); }
+    .em-issuer { color: #ffd0d0; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .1em; text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(62vw, 760px); }
+    .em-standdown { flex: none; padding: 8px 14px; border-radius: 8px; background: #fff; color: #9b0000; border: 2px solid #4a0000; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .em-standdown:not(.hidden) { display: inline-flex; }
+    .em-standdown:hover { background: #ffe3e3; }
+    @media (max-width: 640px) {
+      .em-inner { flex-wrap: wrap; gap: 6px 10px; justify-content: center; padding: 0 10px; }
+      .em-siren { font-size: 20px; } .em-badge { font-size: 17px; padding: 3px 10px; }
+      .em-text { flex-basis: 100%; align-items: center; text-align: center; order: 5; }
+      .em-reason { white-space: normal; max-width: 92vw; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+      .em-issuer { display: none; }
+    }
+
+    /* flashing red outline around the whole window; sides and bottom flash in alternation like a siren */
+    #emergencyFrame { display: none; position: fixed; inset: 0; z-index: 8999; pointer-events: none; }
+    body.emergency-active #emergencyFrame { display: block; }
+    #emergencyFrame::before, #emergencyFrame::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+    #emergencyFrame::before {
+      box-shadow: inset 8px 0 0 #ff1f1f, inset -8px 0 0 #ff1f1f, inset 46px 0 60px -26px rgba(255, 0, 0, .7), inset -46px 0 60px -26px rgba(255, 0, 0, .7);
+      animation: emFlash .9s ease-in-out infinite alternate; }
+    #emergencyFrame::after {
+      box-shadow: inset 0 -8px 0 #ff1f1f, inset 0 -46px 60px -26px rgba(255, 0, 0, .7);
+      animation: emFlash .9s ease-in-out .45s infinite alternate; }
+    @keyframes emFlash { from { opacity: .2; } to { opacity: 1; } }
+
+    /* make room for the bar so nothing is covered, and keep the sticky header and toasts below it */
+    body.emergency-active #portalShell { padding-top: var(--em-bar); }
+    body.emergency-active #portalShell > header.sticky { top: var(--em-bar); }
+    body.emergency-active #toastContainer { top: calc(var(--em-bar) + 16px); }
+
+    @media (prefers-reduced-motion: reduce) {
+      #globalEmergencyBanner::before, .em-siren, .em-badge, #emergencyFrame::before, #emergencyFrame::after, #globalEmergencyBanner.emergency-flash-banner { animation: none !important; }
+      #emergencyFrame::before, #emergencyFrame::after { opacity: 1; }
+      .em-badge { background: #fff; color: #b00000; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
@@ -843,30 +924,19 @@
     </header>
 
     <!-- AGENCY-WIDE FLASHING RED EMERGENCY SIGN (VISIBLE TO ALL LOGGED-IN AGENTS) -->
-    <div id="globalEmergencyBanner" class="hidden emergency-flash-banner border-b-2 border-red-400 px-4 sm:px-6 py-4 z-20">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-3 text-center sm:text-left">
-          <span class="text-2xl sm:text-3xl">🚨</span>
-          <div>
-            <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded bg-red-500 text-white font-display font-bold text-base sm:text-lg tracking-widest uppercase">
-                EMERGENCY
-              </span>
-              <span id="globalEmergencyIssuer" class="font-mono text-[11px] text-red-200 uppercase"></span>
-            </div>
-            <p id="globalEmergencyReason" class="font-mono text-sm sm:text-base font-bold text-white mt-1"></p>
-          </div>
+    <div id="globalEmergencyBanner" class="hidden emergency-flash-banner" role="alert" aria-live="assertive">
+      <div class="em-inner">
+        <span class="em-siren em-siren-a" aria-hidden="true">🚨</span>
+        <span class="em-badge">EMERGENCY</span>
+        <div class="em-text">
+          <p id="globalEmergencyReason" class="em-reason"></p>
+          <span id="globalEmergencyIssuer" class="em-issuer"></span>
         </div>
-        <button
-          type="button"
-          id="bannerStandDownBtn"
-          onclick="clearAgencyEmergency()"
-          class="hidden px-4 py-2 rounded-lg bg-slate-950/90 hover:bg-slate-900 border border-red-300/60 font-mono text-xs font-bold text-red-200 uppercase tracking-wider cursor-pointer shrink-0"
-        >
-          Stand Down Alert
-        </button>
+        <span class="em-siren em-siren-b" aria-hidden="true">🚨</span>
+        <button type="button" id="bannerStandDownBtn" onclick="clearAgencyEmergency()" class="hidden em-standdown">Stand Down</button>
       </div>
     </div>
+    <div id="emergencyFrame" aria-hidden="true"></div>
     <div id="emergencyScreenOverlay" class="hidden" role="alert" aria-live="assertive">
       <div class="emergency-screen-card">
         <div class="text-4xl sm:text-6xl mb-5">🚨 🚨 🚨</div>
@@ -1046,13 +1116,13 @@
           <h3 class="font-display text-xl font-bold text-white">Dispatch New Mission</h3>
           <form id="dispatchForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-3">
-              <label class="block font-mono text-[11px] text-slate-400 mb-1">Target Operatives (select one or more)</label>
+              <label class="block font-mono text-[11px] text-slate-400 mb-1">Target Operatives (tick one or more)</label>
               <div class="flex flex-wrap gap-2 mb-2">
                 <button type="button" onclick="selectAllMissionTargets()" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 font-mono text-xs text-cyan-200 cursor-pointer">Select Everyone</button>
                 <button type="button" onclick="clearMissionTargets()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-xs text-slate-300 cursor-pointer">Clear Selection</button>
               </div>
-              <select id="missionTargetUser" multiple size="6" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm font-mono text-white focus:outline-none"></select>
-              <p class="font-mono text-[10px] text-slate-500 mt-1">Choose any combination of operatives, including admins and junior admins. Use Ctrl (Windows) or Command (Mac) to select multiple individual names.</p>
+              <div id="missionTargetUser" role="group" aria-label="Target operatives" onchange="updateMissionTargetCount()" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto rounded-lg bg-slate-950/60 border border-slate-700 p-2"></div>
+              <p class="font-mono text-[10px] text-slate-400 mt-1"><span id="missionTargetCount" class="text-cyan-300 font-bold">0 selected</span> — tick any operatives (admins and junior admins included), or press Select Everyone.</p>
             </div>
             <div>
               <label class="block font-mono text-[11px] text-slate-400 mb-1">Mission Title</label>
@@ -1342,7 +1412,7 @@
           </div>
         </div>
         <div id="emergencyRequestsPanel" class="glass-panel rounded-2xl p-6 border border-amber-400/40 space-y-3">
-          <div class="flex items-center justify-between gap-3"><h3 class="font-display text-xl font-bold text-white">Pending Emergency Requests</h3><span id="emergencyRequestCount" class="font-mono text-xs text-amber-300">0 PENDING</span></div>
+          <div class="flex items-center justify-between gap-3"><h3 class="font-display text-xl font-bold text-white">Pending Emergency Requests</h3><div class="flex items-center gap-3"><span id="emergencyRequestCount" class="font-mono text-xs text-amber-300">0 PENDING</span><button type="button" id="clearEmergencyRequestsBtn" onclick="clearAllEmergencyRequests()" class="hidden px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 border border-slate-500 font-mono text-[11px] text-slate-100 cursor-pointer">🗑 Clear all</button></div></div>
           <div id="emergencyRequestsList" class="space-y-3"><p class="font-mono text-xs text-slate-400">No pending requests.</p></div>
         </div>
       </section>
@@ -2333,7 +2403,7 @@
     }
     let cloudRetryTimer = null;
     let lastCloudSyncAt = 0;
-    const lastCloudIds = { assignments: null, resolutions: null, users: null, demotionRequests: null };
+    const lastCloudIds = { assignments: null, resolutions: null, users: null, demotionRequests: null, emergencyRequests: null };
     let unsubscribeSnapshot = null;
     let sessionExpiresAt = Date.now() + SESSION_DURATION_MS;
     let idleSecondsLeft = SESSION_DURATION_SECONDS;
@@ -2850,7 +2920,7 @@
     // STATE PERSISTENCE & MULTI-LAYER VAULT SYNC
     // =========================================================
     function rememberCloudIds(data) {
-      ["assignments", "resolutions", "users", "demotionRequests"].forEach(k => {
+      ["assignments", "resolutions", "users", "demotionRequests", "emergencyRequests"].forEach(k => {
         lastCloudIds[k] = new Set((Array.isArray(data && data[k]) ? data[k] : []).map(x => x && x.id).filter(Boolean));
       });
     }
@@ -2878,6 +2948,7 @@
       out.deletedUserIds = Array.from(delUsers);
       out.users = mergeById(local.users, cloud.users, lastCloudIds.users, id => !delUsers.has(id));
       out.assignments = mergeById(local.assignments, cloud.assignments, lastCloudIds.assignments);
+      out.emergencyRequests = mergeById(local.emergencyRequests, cloud.emergencyRequests, lastCloudIds.emergencyRequests);
       const cloudDem = new Map((Array.isArray(cloud.demotionRequests) ? cloud.demotionRequests : []).filter(r => r && r.id).map(r => [r.id, r]));
       out.demotionRequests = mergeById(local.demotionRequests, cloud.demotionRequests, lastCloudIds.demotionRequests).map(r => {
         const c = cloudDem.get(r.id);
@@ -4331,7 +4402,9 @@
       const admin = isAdminUser();
       const panel = document.getElementById("emergencyRequestsPanel");
       if (panel) panel.classList.toggle("hidden", !admin && requests.length === 0);
-      host.innerHTML = requests.length ? requests.slice().reverse().map(req => `<div class="rounded-xl border border-amber-400/30 bg-slate-950/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="font-bold text-white">${escapeHtml(req.reason || "Emergency request")}</div><div class="font-mono text-xs text-slate-400 mt-1">Requested by ${escapeHtml(req.requestedBy || "Agent")} · ${new Date(req.requestedAt || Date.now()).toLocaleString()}</div></div>${admin ? `<button type="button" onclick="approveEmergencyRequest('${escapeHtml(req.id)}')" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs">APPROVE &amp; ACTIVATE</button>` : `<span class="text-amber-300 font-mono text-xs">AWAITING ADMIN APPROVAL</span>`}</div>`).join("") : `<p class="font-mono text-xs text-slate-400">No pending requests.</p>`;
+      const clearBtn = document.getElementById("clearEmergencyRequestsBtn");
+      if (clearBtn) clearBtn.classList.toggle("hidden", !(admin && requests.length > 0));
+      host.innerHTML = requests.length ? requests.slice().reverse().map(req => `<div class="rounded-xl border border-amber-400/30 bg-slate-950/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="font-bold text-white">${escapeHtml(req.reason || "Emergency request")}</div><div class="font-mono text-xs text-slate-400 mt-1">Requested by ${escapeHtml(req.requestedBy || "Agent")} · ${new Date(req.requestedAt || Date.now()).toLocaleString()}</div></div>${admin ? `<div class="flex flex-wrap items-center gap-2"><button type="button" onclick="approveEmergencyRequest('${escapeHtml(req.id)}')" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs">APPROVE &amp; ACTIVATE</button><button type="button" onclick="declineEmergencyRequest('${escapeHtml(req.id)}')" class="px-4 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-500 text-slate-100 font-bold text-xs">✕ DECLINE</button></div>` : `<span class="text-amber-300 font-mono text-xs">AWAITING ADMIN APPROVAL</span>`}</div>`).join("") : `<p class="font-mono text-xs text-slate-400">No pending requests.</p>`;
     }
 
     function syncEmergencyCategoryPreset() {
@@ -4373,6 +4446,30 @@
       if (!req) { showToast("That request is no longer pending.", "error"); return; }
       appState.emergencyRequests = appState.emergencyRequests.filter(x => x.id !== requestId);
       activateAgencyEmergency(user, req.reason || "AGENCY EMERGENCY ALERT", `Approved request from ${req.requestedBy || "Agent"}`);
+    }
+
+    async function declineEmergencyRequest(requestId) {
+      const user = getCurrentUser();
+      if (!isAdminUser(user)) { showToast("Director Admin clearance required.", "error"); return; }
+      const req = (appState.emergencyRequests || []).find(x => x.id === requestId);
+      if (!req) { showToast("That request is no longer pending.", "error"); return; }
+      appState.emergencyRequests = appState.emergencyRequests.filter(x => x.id !== requestId);
+      renderAll();
+      await persistState(true, true);
+      logActivity("SYSTEM", "EMERGENCY_REQUEST_DECLINED", `Declined the emergency request from ${req.requestedBy || "an agent"}: ${req.reason || ""}`, { targetId: req.requestedById || "", targetName: req.requestedBy || "" });
+      showToast("Emergency request declined.", "success");
+    }
+
+    async function clearAllEmergencyRequests() {
+      const user = getCurrentUser();
+      if (!isAdminUser(user)) { showToast("Director Admin clearance required.", "error"); return; }
+      const n = (appState.emergencyRequests || []).length;
+      if (!n) return;
+      appState.emergencyRequests = [];
+      renderAll();
+      await persistState(true, true);
+      logActivity("SYSTEM", "EMERGENCY_REQUESTS_CLEARED", `Cleared ${n} pending emergency request${n === 1 ? "" : "s"}`);
+      showToast(`Cleared ${n} emergency request${n === 1 ? "" : "s"}.`, "success");
     }
 
     async function activateAgencyEmergency(user, reason, approvalNote = "") {
@@ -5126,14 +5223,27 @@
       if (inp) inp.value = String(mins);
     }
 
+    function missionTargetBoxes() {
+      return Array.from(document.querySelectorAll('#missionTargetUser input[type="checkbox"]'));
+    }
+
+    function getSelectedMissionTargetIds() {
+      return missionTargetBoxes().filter(box => box.checked).map(box => box.value);
+    }
+
+    function updateMissionTargetCount() {
+      const el = document.getElementById("missionTargetCount");
+      if (el) el.textContent = `${getSelectedMissionTargetIds().length} selected`;
+    }
+
     function selectAllMissionTargets() {
-      const targetSel = document.getElementById("missionTargetUser");
-      if (targetSel) Array.from(targetSel.options).forEach(option => { option.selected = true; });
+      missionTargetBoxes().forEach(box => { box.checked = true; });
+      updateMissionTargetCount();
     }
 
     function clearMissionTargets() {
-      const targetSel = document.getElementById("missionTargetUser");
-      if (targetSel) Array.from(targetSel.options).forEach(option => { option.selected = false; });
+      missionTargetBoxes().forEach(box => { box.checked = false; });
+      updateMissionTargetCount();
     }
 
     function renderAssignmentCmd() {
@@ -5149,21 +5259,31 @@
           : "JUNIOR ADMIN TASK DISPATCHER (LOWER-RANK OPERATIVES ONLY)";
       }
 
-      const targetSel = document.getElementById("missionTargetUser");
-      if (targetSel) {
-        const currentValues = Array.from(targetSel.selectedOptions).map(option => option.value);
+      const targetBox = document.getElementById("missionTargetUser");
+      if (targetBox) {
         // Assignment dispatch is available to Admins and Junior Admins for the full roster.
         const eligibleUsers = (appState.users || []).slice();
-        targetSel.innerHTML = eligibleUsers
-          .map(u => {
-            const r = getRankDetails(u.stars);
-            const roleLabel = isAdminUser(u) ? "ADMIN" : isJuniorAdminUser(u) ? "JUNIOR ADMIN" : "OPERATIVE";
-            return `<option value="${u.id}">${escapeHtml(u.username)} — ${roleLabel} (Rank ${r.rankNumber})</option>`;
-          })
-          .join("");
-        Array.from(targetSel.options).forEach(option => {
-          option.selected = currentValues.includes(option.value);
-        });
+        const ownerId = actor ? actor.id : "";
+        const sig = eligibleUsers
+          .map(u => `${u.id}|${u.username}|${getRankDetails(u.stars).rankNumber}|${isAdminUser(u) ? "A" : isJuniorAdminUser(u) ? "J" : "O"}`)
+          .join(";") + "#" + ownerId;
+        if (targetBox.dataset.sig !== sig) {
+          // keep the ticks while the same person is working; start clean for a different login
+          const checked = new Set(targetBox.dataset.owner === ownerId ? getSelectedMissionTargetIds() : []);
+          targetBox.dataset.owner = ownerId;
+          targetBox.dataset.sig = sig;
+          targetBox.innerHTML = eligibleUsers
+            .map(u => {
+              const r = getRankDetails(u.stars);
+              const isA = isAdminUser(u);
+              const isJ = !isA && isJuniorAdminUser(u);
+              const roleLabel = isA ? "ADMIN" : isJ ? "JUNIOR ADMIN" : "OPERATIVE";
+              const roleClass = isA ? "mt-admin" : isJ ? "mt-junior" : "mt-op";
+              return `<label class="mt-row"><input type="checkbox" value="${escapeHtml(u.id)}" ${checked.has(u.id) ? "checked" : ""}><span class="mt-name">${escapeHtml(u.username)}</span><span class="mt-role ${roleClass}">${roleLabel}</span><span class="mt-rank">R${r.rankNumber}</span></label>`;
+            })
+            .join("");
+          updateMissionTargetCount();
+        }
       }
 
       const reviewList = document.getElementById("adminMissionReviewList");
@@ -6363,10 +6483,7 @@
             showToast("ACCESS DENIED: Admin or Junior Admin clearance required.", "error");
             return;
           }
-          const targetSelect = document.getElementById("missionTargetUser");
-          const targetUserIds = targetSelect
-            ? Array.from(targetSelect.selectedOptions).map(option => option.value)
-            : [];
+          const targetUserIds = getSelectedMissionTargetIds();
           const title = document.getElementById("missionTitle").value.trim();
           const stars = Math.max(1, Math.min(20, Number(document.getElementById("missionStars").value) || 5));
           const urgency = document.getElementById("missionUrgency").value || "LOW";
@@ -6404,6 +6521,7 @@
           });
 
           dispatchForm.reset();
+          updateMissionTargetCount();
           document.getElementById("missionStars").value = "5";
           document.getElementById("missionDurationMinutes").value = "60";
           renderAll();
